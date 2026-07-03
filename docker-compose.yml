@@ -1,0 +1,15 @@
+services:
+  llm-observability:
+    build:
+      context: .
+    env_file:
+      - .env
+    ports:
+      - "8010:8010"
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/health').read()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5

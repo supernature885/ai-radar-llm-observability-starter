@@ -1,0 +1,81 @@
+component:
+  name: ai-radar-llm-observability-starter
+  version: 0.1.0
+  type: self_hosted_collector
+  audience:
+    - backend_developers
+    - ai_engineers
+    - ai_coding_agents
+
+runtime:
+  python: ">=3.11"
+  deployment: docker_compose
+  default_port: 8010
+  persistence: sqlite
+
+environment:
+  required:
+    - OBSERVABILITY_API_KEY
+  optional:
+    - OBSERVABILITY_DB_PATH
+    - OBSERVABILITY_APP_NAME
+
+commands:
+  install_dev: pip install -e ".[dev]"
+  test: pytest
+  run_local: uvicorn collector.main:app --host 0.0.0.0 --port 8010
+  run_docker: docker compose up --build
+
+api:
+  health: GET /health
+  llm_call_event: POST /v1/events/llm-call
+  feedback_event: POST /v1/events/feedback
+  eval_result_event: POST /v1/events/eval-result
+  usage: GET /v1/usage
+  trace: GET /v1/traces/{trace_id}
+  export_llm_calls: GET /v1/export/llm-calls.csv
+
+event_schema:
+  llm_call_required:
+    - trace_id
+    - request_id
+    - app
+    - provider
+    - model
+    - latency_ms
+  llm_call_recommended:
+    - environment
+    - input_tokens
+    - output_tokens
+    - cost_usd
+    - fallback_used
+    - prompt_version
+    - user_id
+    - session_id
+  feedback_required:
+    - trace_id
+    - app
+    - score
+  eval_result_required:
+    - trace_id
+    - app
+    - dataset
+    - metric
+    - score
+
+acceptance:
+  - health endpoint returns ok
+  - llm call event is persisted
+  - feedback event is persisted
+  - eval event is persisted
+  - usage summary reflects persisted llm calls
+  - trace endpoint returns events grouped by trace_id
+  - csv export returns llm call rows
+  - pytest passes without external dependencies
+
+non_goals_v0_1:
+  - hosted SaaS
+  - full dashboard UI
+  - multi-tenant billing
+  - OpenTelemetry collector replacement
+  - mandatory gateway integration
